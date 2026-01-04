@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Olymp Trade Money Management</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #0b1220;
+            --card: #111827;
+            --card-2: #020617;
+            --accent: #22c55e;
+            --danger: #ef4444;
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: Inter, system-ui;
+        }
+
+        body {
+            margin: 0;
+            background: linear-gradient(180deg, #020617, #0b1220);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: auto;
+            padding: 16px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .card {
+            background: linear-gradient(180deg, #111827, #020617);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+        }
+
+        h3 {
+            margin: 0 0 12px
+        }
+
+        label {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .grid {
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            background: #020617;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background: #020617;
+            color: #cbd5f5;
+        }
+
+        tr:nth-child(even) {
+            background: #020617;
+        }
+
+        .profit {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .loss {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 7px 12px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .add {
+            background: var(--accent);
+            color: black;
+            font-weight: 600;
+        }
+
+        .switch {
+            position: relative;
+            width: 44px;
+            height: 22px;
+            display: inline-block;
+        }
+
+        .switch input {
+            display: none;
+        }
+
+        .slider {
+            position: absolute;
+            inset: 0;
+            background: #475569;
+            border-radius: 20px;
+        }
+
+        .slider:before {
+            content: "";
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            border-radius: 50%;
+            transition: .3s;
+        }
+
+        input:checked+.slider {
+            background: var(--accent);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(22px);
+        }
+
+        #goalBadge {
+            display: none;
+            background: var(--accent);
+            color: #022c22;
+            padding: 6px 14px;
+            border-radius: 999px;
+            width: max-content;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll table {
+  min-width: 900px; /* forces horizontal scroll on mobile */
+}
+
+/* Optional: nicer scrollbar */
+.table-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+.table-scroll::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 6px;
+}
+
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <h1>💰 Olymp Trade – Money Management Tool</h1>
+
+        <!-- INPUTS -->
+        <div class="card grid">
+            <div>
+                <label>Start Balance ($)</label>
+                <input id="startBalance" type="number" value="100">
+            </div>
+            <div>
+                <label>Goal Per Day (%)</label>
+                <input id="goal" type="number" value="5">
+            </div>
+            <div>
+                <label>Plan Days</label>
+                <input id="days" type="number" value="3">
+            </div>
+        </div>
+
+        <!-- PLAN OVERVIEW -->
+        <div class="card">
+            <h3>Trading Plan Overview</h3>
+            <div class="table-scroll">
+            <table id="planTable">
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Start Balance</th>
+                        <th>Expected Profit</th>
+                        <th>End Balance</th>
+                        <th>Done</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            </div>
+        </div>
+
+        <!-- DAILY SUMMARY -->
+        <div class="card">
+            <h3>Daily Trading Details</h3>
+            <div id="goalBadge">🎯 Goal Achieved</div>
+            <div class="table-scroll">
+            <table>
+                <tr>
+                    <th>Trading Day</th>
+                    <th>Total Trades</th>
+                    <th>Start Balance</th>
+                    <th>Current Balance</th>
+                    <th>P/L</th>
+                </tr>
+                <tr>
+                    <td data-label="Day" id="tradingDayLabel">Day 1</td>
+                    <td data-label="Trades" id="totalTrades">0</td>
+                    <td data-label="Start">$<span id="sb">100.00</span></td>
+                    <td data-label="Current">$<span id="cb">100.00</span></td>
+                    <td data-label="P/L" id="pl" class="profit">0.00</td>
+                </tr>
+            </table>
+            </div>
+        </div>
+
+        <!-- TRADES -->
+        <div class="card">
+            <h3>Trade Details</h3>
+            <div class="table-scroll">
+            <table id="tradeTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Asset</th>
+                        <th>Risk %</th>
+                        <th>Amount</th>
+                        <th>Result</th>
+                        <th>Return</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const PROFIT = 0.85;
+        let tradeNo = 0, currentBalance = 100, currentDay = 1, dayCompleted = false, maxDays = 1;
+
+        function formatMoney(n) {
+            return Number(n).toLocaleString("en-US", { minimumFractionDigits: 2 });
+        }
+        function calculateAmount(b, r) { return (b * r / 100); }
+        function generatePlan() {
+            let bal = parseFloat($("#startBalance").val());
+            let goal = $("#goal").val() / 100;
+            maxDays = parseInt($("#days").val());
+            let body = $("#planTable tbody").empty();
+            for (let i = 1; i <= maxDays; i++) {
+                let profit = bal * goal, end = bal + profit;
+                body.append(`
+<tr>
+<td data-label="Day">Day ${i}</td>
+<td data-label="Start">$${formatMoney(bal)}</td>
+<td data-label="Profit">$${formatMoney(profit)}</td>
+<td data-label="End">$${formatMoney(end)}</td>
+<td data-label="Done">
+<label class="switch">
+<input type="checkbox" class="dayDoneSwitch" data-day="${i}">
+<span class="slider"></span>
+</label>
+</td>
+</tr>`);
+                bal = end;
+            }
+        }
+        function addTrade() {
+            tradeNo++;
+            let risk = 3, start = parseFloat($("#startBalance").val());
+            let amt = calculateAmount(start, risk);
+            $("#tradeTable tbody").append(`
+<tr>
+<td data-label="#">${tradeNo}</td>
+<td data-label="Asset"><input placeholder="EUR/USD"></td>
+<td data-label="Risk %"><input class="risk" type="number" value="${risk}"></td>
+<td data-label="Amount">$<span class="amt">${formatMoney(amt)}</span></td>
+<td data-label="Result">
+<select class="result">
+<option value="">Select</option>
+<option value="ITM">ITM</option>
+<option value="OTM">OTM</option>
+</select>
+</td>
+<td data-label="Return" class="ret">0</td>
+<td data-label="Action"><button class="btn add">+ Trade</button></td>
+</tr>`);
+        }
+        function checkGoal() {
+            let start = parseFloat($("#startBalance").val());
+            let goalAmt = start * ($("#goal").val() / 100);
+            let net = currentBalance - start;
+            if (net >= goalAmt && !dayCompleted) {
+                dayCompleted = true;
+                $("#goalBadge").fadeIn();
+                $(`.dayDoneSwitch[data-day="${currentDay}"]`).prop("checked", true);
+                $(".add,input,select").prop("disabled", true);
+                setTimeout(nextDay, 2000);
+            }
+        }
+        function nextDay() {
+            if (currentDay >= maxDays) { alert("🎉 Trading Plan Completed!"); return; }
+            currentDay++; dayCompleted = false;
+            currentBalance = parseFloat(currentBalance);
+            $("#tradingDayLabel").text(`Day ${currentDay}`);
+            $("#startBalance").val(currentBalance.toFixed(2));
+            $("#sb,#cb").text(formatMoney(currentBalance));
+            $("#pl").text("0.00");
+            $("#totalTrades").text("0");
+            $("#goalBadge").hide();
+            $("#tradeTable tbody").empty();
+            tradeNo = 0;
+            $(".add,input,select").prop("disabled", false);
+            addTrade();
+        }
+        $(document).on("change", ".result", function () {
+            let row = $(this).closest("tr");
+            let amt = parseFloat(row.find(".amt").text().replace(/,/g, ""));
+            let r = $(this).val(), ret = 0;
+            if (r === "ITM") ret = amt * PROFIT;
+            if (r === "OTM") ret = -amt;
+            currentBalance += ret;
+            row.find(".ret").html(`<span class="${ret >= 0 ? 'profit' : 'loss'}">${formatMoney(ret)}</span>`);
+            $("#cb").text(formatMoney(currentBalance));
+            $("#pl").text(formatMoney(currentBalance - parseFloat($("#startBalance").val())));
+            $("#totalTrades").text(tradeNo);
+            checkGoal();
+        });
+        $(document).on("input", ".risk", function () {
+            let r = parseFloat($(this).val()) || 0;
+            let start = parseFloat($("#startBalance").val());
+            $(this).closest("tr").find(".amt").text(formatMoney(calculateAmount(start, r)));
+        });
+        $(document).on("click", ".add", () => !dayCompleted && addTrade());
+        $("#startBalance,#goal,#days").on("input", () => {
+            currentDay = 1; dayCompleted = false;
+            currentBalance = parseFloat($("#startBalance").val());
+            $("#tradingDayLabel").text("Day 1");
+            $("#sb,#cb").text(formatMoney(currentBalance));
+            $("#pl").text("0.00");
+            $("#tradeTable tbody").empty();
+            tradeNo = 0; addTrade(); generatePlan();
+        });
+        generatePlan(); addTrade();
+    </script>
+
+</body>
+
+</html>
